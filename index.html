@@ -282,7 +282,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 const API = 'https://script.google.com/macros/s/AKfycbz9rJgnHSJwmoqx8yxhwnhv8Ys3iE50E7V4bGauelbAJNlCNO0jWVXBTEnqpq5883I4/exec';
 const CURRENCIES = ['JPY', 'TWD', 'USD', 'KRW', 'EUR', 'HKD', 'THB', 'SGD', 'CNY', 'GBP', 'AUD', 'VND', 'MYR', 'PHP', 'CAD', 'NZD', 'CHF'];
 const MAX_SIDE = 2000;   // 上傳前縮圖：收據小字仍清楚，檔案約 0.7 MB
@@ -1242,11 +1242,13 @@ async function saveSettings() {
 }
 
 async function forceUpdate() {
+  // 同一個網域還有家裡其他網頁（kz2701 行程、迷宮……）：只解除帳本自己的 service worker、只刪 ledger- 開頭的快取
   try {
+    const mine = new URL('./', location.href).href;
     const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
-    await Promise.all(regs.map(r => r.unregister()));
+    await Promise.all(regs.filter(r => r.scope.startsWith(mine)).map(r => r.unregister()));
     const keys = window.caches ? await caches.keys() : [];
-    await Promise.all(keys.map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith('ledger-')).map(k => caches.delete(k)));
   } catch (_) { /* 照樣重新載入 */ }
   location.replace(location.pathname + '?u=' + Date.now());
 }

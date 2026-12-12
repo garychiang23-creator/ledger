@@ -2,7 +2,7 @@
 // 離線快取：HTML 走「網路優先」（有網拿最新版），其餘「快取優先」。
 // 記帳 API 在 script.google.com，跨網域的 POST 不經過這裡。
 // 改版時把 VER +1，並和 index.html 的 APP_VERSION 一起改（push_deploy.js 會檢查）。
-const VER = 7;
+const VER = 8;
 const CACHE = 'ledger-v' + VER;
 const ASSETS = [
   './',
@@ -22,10 +22,12 @@ self.addEventListener('install', e => {
   );
 });
 
+// 同一個網域（garychiang23-creator.github.io）還有家裡其他網頁（kz2701 行程、迷宮……），
+// Cache Storage 是整個網域共用的：只刪帳本自己的舊版（ledger- 開頭），別人的不碰。
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('ledger-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
